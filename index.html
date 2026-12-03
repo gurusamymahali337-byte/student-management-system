@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VINIX - Student Management System</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+body{background:#0f0f0f;color:white;padding:20px}
+header{text-align:center;margin-bottom:20px}
+header h1{font-size:32px} header h1 span{color:#ff2d2d}
+header p{color:#aaa;margin-top:5px}
+.stats{display:flex;gap:15px;flex-wrap:wrap;margin-bottom:20px}
+.card{flex:1;min-width:140px;background:#1c1c1c;padding:18px;border-radius:15px;border-left:4px solid #ff2d2d}
+.card h3{font-size:28px} .card p{color:#aaa;font-size:13px}
+.main{display:flex;gap:20px;flex-wrap:wrap}
+.form-box{flex:1;min-width:300px;background:#1c1c1c;padding:20px;border-radius:15px}
+.form-box h2{margin-bottom:15px}
+input,select{width:100%;padding:12px;margin-bottom:12px;background:#2a2a2a;border:1px solid #333;color:white;border-radius:10px;outline:none}
+button{width:100%;padding:12px;background:#ff2d2d;color:white;border:none;border-radius:10px;font-weight:bold;cursor:pointer;font-size:15px}
+.table-box{flex:2;min-width:320px;background:#1c1c1c;padding:20px;border-radius:15px}
+.search-row{display:flex;gap:10px;margin-bottom:15px}
+.search-row input{margin:0}
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #333;font-size:14px}
+th{color:#ff2d2d}
+.edit{background:#ffc107;color:black;padding:6px 10px;border-radius:6px;width:auto}
+.del{background:#ff2d2d;padding:6px 10px;border-radius:6px;width:auto}
+.action{display:flex;gap:8px}
+.badge{padding:4px 10px;border-radius:20px;font-size:12px}
+.A{background:#1a5c2a} .B{background:#5c4a00} .C{background:#5c1a1a}
+@media(max-width:700px){.main{flex-direction:column} header h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header><h1>VINIX <span>Student Management</span></h1><p>Full Stack Development - Task 4 | Frontend Logic + Database Integration + UI</p></header>
+<div class="stats">
+<div class="card"><h3 id="total">0</h3><p>Total Students</p></div>
+<div class="card"><h3 id="avg">0%</h3><p>Average Marks</p></div>
+<div class="card"><h3 id="top">-</h3><p>Topper</p></div>
+</div>
+<div class="main">
+<div class="form-box">
+<h2 id="formTitle">Add New Student</h2>
+<input type="hidden" id="editId">
+<input type="text" id="name" placeholder="Student Name - ex: Hari">
+<input type="text" id="roll" placeholder="Roll No - ex: VINIX04">
+<select id="course"><option value="">Select Course</option><option>Full Stack Development</option><option>Frontend Development</option><option>Backend Development</option><option>UI/UX Design</option></select>
+<input type="number" id="marks" placeholder="Marks (0-100)">
+<button onclick="saveStudent()">Save Student</button>
+</div>
+<div class="table-box">
+<div class="search-row">
+<input type="text" id="search" placeholder="Search by Name / Roll No..." onkeyup="render()">
+<select id="filter" onchange="render()" style="max-width:150px"><option value="">All Course</option><option>Full Stack Development</option><option>Frontend Development</option><option>Backend Development</option><option>UI/UX Design</option></select>
+</div>
+<table><thead><tr><th>Name</th><th>Roll</th><th>Course</th><th>Marks</th><th>Grade</th><th>Action</th></tr></thead>
+<tbody id="list"></tbody></table>
+<p id="empty" style="text-align:center;color:#777;margin-top:20px">No Students Found. Add One!</p>
+</div>
+</div>
+<script>
+let students = JSON.parse(localStorage.getItem('vinix_students')) || [
+{id:1,name:"Hari Bandu",roll:"VINIX01",course:"Full Stack Development",marks:88},
+{id:2,name:"Siva",roll:"VINIX02",course:"Frontend Development",marks:76},
+{id:3,name:"Joe",roll:"VINIX03",course:"Backend Development",marks:92}
+];
+function grade(m){return m>=85?'A':m>=70?'B':'C'}
+function saveStudent(){
+let name=document.getElementById('name').value.trim();
+let roll=document.getElementById('roll').value.trim();
+let course=document.getElementById('course').value;
+let marks=parseInt(document.getElementById('marks').value);
+let editId=document.getElementById('editId').value;
+if(!name||!roll||!course||isNaN(marks)){alert("Please fill all fields pa!");return}
+if(editId){let s=students.find(x=>x.id==editId);s.name=name;s.roll=roll;s.course=course;s.marks=marks;document.getElementById('formTitle').innerText="Add New Student";document.getElementById('editId').value="";}
+else{students.push({id:Date.now(),name,roll,course,marks})}
+localStorage.setItem('vinix_students',JSON.stringify(students));
+document.getElementById('name').value="";document.getElementById('roll').value="";document.getElementById('course').value="";document.getElementById('marks').value="";
+render(); alert("Saved Successfully pa!");
+}
+function editStudent(id){let s=students.find(x=>x.id==id);document.getElementById('name').value=s.name;document.getElementById('roll').value=s.roll;document.getElementById('course').value=s.course;document.getElementById('marks').value=s.marks;document.getElementById('editId').value=id;document.getElementById('formTitle').innerText="Edit Student";window.scrollTo({top:0,behavior:'smooth'})}
+function deleteStudent(id){if(confirm("Delete panna pa?")){students=students.filter(x=>x.id!=id);localStorage.setItem('vinix_students',JSON.stringify(students));render()}}
+function render(){
+let q=document.getElementById('search').value.toLowerCase();
+let f=document.getElementById('filter').value;
+let filtered=students.filter(s=>(s.name.toLowerCase().includes(q)||s.roll.toLowerCase().includes(q))&&(!f||s.course==f));
+document.getElementById('list').innerHTML=filtered.map(s=>`<tr><td><b>${s.name}</b></td><td>${s.roll}</td><td>${s.course}</td><td>${s.marks}</td><td><span class="badge ${grade(s.marks)}">Grade ${grade(s.marks)}</span></td><td class="action"><button class="edit" onclick="editStudent(${s.id})">Edit</button><button class="del" onclick="deleteStudent(${s.id})">Delete</button></td></tr>`).join('');
+document.getElementById('empty').style.display=filtered.length?'none':'block';
+document.getElementById('total').innerText=students.length;
+let avg=students.length?Math.round(students.reduce((a,b)=>a+b.marks,0)/students.length):0;
+document.getElementById('avg').innerText=avg+'%';
+let top=students.length?students.reduce((a,b)=>a.marks>b.marks?a:b).name:'-';
+document.getElementById('top').innerText=top;
+}
+render();
+</script>
+</body>
+</html>
